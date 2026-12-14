@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { DEFAULT_REMINDER, type ReminderSetting } from '@/reminder/times';
 import { clampPosition, convertAyah, type Riwayah, setActiveRiwayah } from '@/data/quran';
 import type { Position } from '@/feed/build-feed';
 import type { Numerals } from '@/utils/arabic';
@@ -30,6 +31,8 @@ type Persisted = {
   bookmarks: Bookmark[];
   /** Ayahs to read each day */
   dailyGoal: number;
+  /** Daily reminder notification; off until the reader turns it on */
+  reminder: ReminderSetting;
   /** Ayahs read per local day number */
   readLog: DayLog;
   /** Today's day number and the global ayah indices already counted today */
@@ -71,6 +74,7 @@ export const DEFAULTS: Persisted = {
   hintSeen: false,
   bookmarks: [],
   dailyGoal: 20,
+  reminder: DEFAULT_REMINDER,
   readLog: {},
   readToday: { day: 0, ayahs: [] },
 };
@@ -137,7 +141,7 @@ export const useAppStore = create<AppState>()(
       name: 'ayah-ayah',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, theme, numerals, keepAwake, haptics, riwayah, position, onboarded, hintSeen, bookmarks, dailyGoal, readLog, readToday }) => ({
+      partialize: ({ fontScale, theme, numerals, keepAwake, haptics, riwayah, position, onboarded, hintSeen, bookmarks, dailyGoal, reminder, readLog, readToday }) => ({
         fontScale,
         theme,
         numerals,
@@ -149,6 +153,7 @@ export const useAppStore = create<AppState>()(
         hintSeen,
         bookmarks,
         dailyGoal,
+        reminder,
         readLog,
         readToday,
       }),
@@ -162,6 +167,7 @@ export const useAppStore = create<AppState>()(
         state.riwayah = state.riwayah === 'hafs' ? 'hafs' : 'qalun';
         setActiveRiwayah(state.riwayah);
         state.position = clampPosition(state.position?.s ?? 1, state.position?.a ?? 0);
+        state.reminder = { ...DEFAULT_REMINDER, ...state.reminder };
         state.bookmarks = Array.isArray(state.bookmarks) ? state.bookmarks : [];
         return state;
       },

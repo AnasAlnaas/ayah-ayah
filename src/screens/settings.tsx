@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { Segmented } from '@/components/segmented';
 import { activeRiwayah, getSurah, type Riwayah } from '@/data/quran';
+import { requestReminderPermission } from '@/reminder/schedule';
+import { formatTime, stepTime } from '@/reminder/times';
 import { useAppStore } from '@/store/app-store';
 import { AYAH_FONT_SIZE, AYAH_LINE_HEIGHT, FONT_SCALES, fonts, useTheme, quranFont } from '@/theme';
 import { formatNumber } from '@/utils/arabic';
@@ -50,7 +52,17 @@ function ToggleRow({ label, value, onChange }: { label: string; value: boolean; 
 export function Settings() {
   const palette = useTheme();
   const insets = useSafeAreaInsets();
-  const { fontScale, theme, numerals, keepAwake, haptics, dailyGoal, riwayah, set, setRiwayah } = useAppStore();
+  const { fontScale, theme, numerals, keepAwake, haptics, dailyGoal, riwayah, reminder, set, setRiwayah } = useAppStore();
+
+  const toggleReminder = async (on: boolean) => {
+    if (!on) return set({ reminder: { ...reminder, on: false } });
+    if (await requestReminderPermission()) return set({ reminder: { ...reminder, on: true } });
+    Alert.alert('الإشعارات مغلقة', 'اسمح لتطبيق آية آية بالإشعارات من إعدادات الهاتف ليصلك التذكير.', [
+      { text: 'لاحقًا', style: 'cancel' },
+      { text: 'فتح الإعدادات', onPress: () => Linking.openSettings() },
+    ]);
+  };
+  const moveTime = (steps: number) => set({ reminder: { ...reminder, ...stepTime(reminder.hour, reminder.minute, steps) } });
 
   const scaleIndex = Math.max(0, FONT_SCALES.indexOf(fontScale as (typeof FONT_SCALES)[number]));
   const changeSize = (step: number) => {
@@ -131,6 +143,39 @@ export function Settings() {
             </Text>
           </View>
         </Section>
+
+        {Platform.OS !== 'web' && (
+          <Section title="التذكير">
+            <ToggleRow label="تذكير يومي بالوِرد" value={reminder.on} onChange={toggleReminder} />
+            {reminder.on && (
+              <>
+                <View style={[styles.divider, { backgroundColor: palette.line }]} />
+                <View style={styles.stepper}>
+                  <Pressable
+                    onPress={() => moveTime(1)}
+                    accessibilityRole="button"
+                    accessibilityLabel="تأخير التذكير نصف ساعة"
+                    style={[styles.stepButton, { borderColor: palette.line }]}>
+                    <Text style={[styles.stepText, { color: palette.goldDeep }]}>+</Text>
+                  </Pressable>
+                  <Text accessibilityLiveRegion="polite" style={[styles.stepValue, { color: palette.ink }]}>
+                    {formatTime(reminder.hour, reminder.minute, numerals)}
+                  </Text>
+                  <Pressable
+                    onPress={() => moveTime(-1)}
+                    accessibilityRole="button"
+                    accessibilityLabel="تقديم التذكير نصف ساعة"
+                    style={[styles.stepButton, { borderColor: palette.line }]}>
+                    <Text style={[styles.stepText, { color: palette.goldDeep }]}>−</Text>
+                  </Pressable>
+                </View>
+                <Text style={[styles.hint, styles.reminderHint, { color: palette.muted }]}>
+                  يصلك إشعار في هذا الوقت إن لم تُكمل وِردك بعد. لا يُرسل شيء إلى الإنترنت.
+                </Text>
+              </>
+            )}
+          </Section>
+        )}
 
         <Section title="المظهر">
           <View style={styles.padded}>
@@ -263,6 +308,10 @@ const styles = StyleSheet.create({
   stepValue: {
     fontFamily: fonts.uiBold,
     fontSize: 18,
+  },
+  reminderHint: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
   },
   preview: {
     marginHorizontal: 12,

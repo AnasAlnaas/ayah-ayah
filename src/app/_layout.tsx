@@ -9,6 +9,7 @@ import { type ComponentProps, useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { Welcome } from '@/components/welcome';
+import { useReminderSync } from '@/reminder/use-reminder-sync';
 import { useAppStore } from '@/store/app-store';
 import { type Palette, useTheme } from '@/theme';
 
@@ -23,6 +24,12 @@ function useHydrated(): boolean {
     () => useAppStore.persist.hasHydrated(),
     () => false,
   );
+}
+
+/** Mounted only after the saved settings load, so it never schedules from the defaults. */
+function ReminderSync() {
+  useReminderSync();
+  return null;
 }
 
 function navigationTheme(palette: Palette) {
@@ -89,6 +96,7 @@ export default function RootLayout() {
         <Stack.Screen name="about" />
       </Stack>
       <Welcome />
+      <ReminderSync />
     </ThemeProvider>
   );
 }
