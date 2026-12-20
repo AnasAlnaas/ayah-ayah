@@ -1,5 +1,5 @@
 import { AYAH_FONT_SIZE, AYAH_LINE_HEIGHT, MAX_COLUMN_WIDTH, MIN_SHRINK } from '@/theme';
-import { partsNeeded, splitAyah, type TextBox } from '@/utils/split-ayah';
+import { estimateTextHeight, partsNeeded, splitAyah, type TextBox } from '@/utils/split-ayah';
 
 export type CardLayout = {
   /** Size of one card: the whole list viewport */
@@ -13,7 +13,10 @@ export type CardLayout = {
   padBottom: number;
   /** Space the ayah text may take */
   textBox: TextBox;
-  /** Ayah font size at the chosen text size, before any shrinking */
+  /**
+   * Ayah font size at the chosen text size, before any shrinking. It already includes the
+   * phone's own font size setting, so the ayah text is drawn with font scaling turned off.
+   */
   baseFont: number;
   /** Changes whenever the way ayahs are split could change */
   key: string;
@@ -28,6 +31,8 @@ export function cardLayout(
   height: number,
   insets: { top: number; bottom: number },
   fontScale: number,
+  /** The phone's accessibility font size (Android "Font size", iOS Dynamic Type); 1 = normal */
+  systemFontScale = 1,
 ): CardLayout {
   const columnWidth = Math.min(width, MAX_COLUMN_WIDTH);
   const padTop = insets.top + 64;
@@ -36,7 +41,7 @@ export function cardLayout(
     width: Math.max(120, columnWidth - SIDE_PADDING * 2),
     height: Math.max(120, height - padTop - padBottom - FOOTER_HEIGHT),
   };
-  const baseFont = Math.round(AYAH_FONT_SIZE * fontScale);
+  const baseFont = Math.round(AYAH_FONT_SIZE * fontScale * (systemFontScale > 0 ? systemFontScale : 1));
   return {
     width,
     height,
@@ -63,8 +68,16 @@ export function minFontSize(baseFont: number): number {
 export function makeSplitter(layout: CardLayout): (text: string) => string[] {
   const size = minFontSize(layout.baseFont);
   const ratio = lineHeightRatio(size, layout.baseFont);
+  const fits = (part: string) => estimateTextHeight(part, size, ratio, layout.textBox.width) <= layout.textBox.height;
   return (text) => {
-    const parts = partsNeeded(text, layout.textBox, size, ratio);
-    return parts <= 1 ? [text] : splitAyah(text, parts);
+    let parts = partsNeeded(text, layout.textBox, size, ratio);
+    if (parts <= 1) return [text];
+    // Cutting at a pause mark can leave one part longer than planned; when it would
+    // not fit even at the smallest size, add a card and split again.
+    for (;;) {
+      const split = splitAyah(text, parts);
+      if (split.every(fits) || split.length < parts) return split;
+      parts++;
+    }
   };
 }

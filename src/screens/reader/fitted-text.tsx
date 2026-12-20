@@ -64,7 +64,9 @@ export function FittedText({ text, cacheKey, box, baseFont, color, minScale = HA
   const ratio = lineHeightRatio(size, baseFont);
   return (
     <View style={{ width: box.width }} onLayout={onLayout}>
+      {/* Sizes here are final: the layout has already applied the phone's font size. */}
       <Text
+        allowFontScaling={false}
         style={[
           styles.text,
           { fontFamily: quranFont() },

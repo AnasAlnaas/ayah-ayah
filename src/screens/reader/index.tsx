@@ -10,6 +10,7 @@ import {
   type NativeSyntheticEvent,
   Platform,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -54,6 +55,8 @@ export function Reader() {
   const palette = useTheme();
   const insets = useSafeAreaInsets();
   const fontScale = useAppStore((s) => s.fontScale);
+  // Android and iOS enlarge all text by the phone's font size setting. The split has to know.
+  const systemFontScale = useWindowDimensions().fontScale;
   const [viewport, setViewport] = useState<{ width: number; height: number } | null>(null);
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -62,8 +65,8 @@ export function Reader() {
   };
 
   const layout = useMemo(
-    () => (viewport ? cardLayout(viewport.width, viewport.height, insets, fontScale) : null),
-    [viewport, insets, fontScale],
+    () => (viewport ? cardLayout(viewport.width, viewport.height, insets, fontScale, systemFontScale) : null),
+    [viewport, insets, fontScale, systemFontScale],
   );
   const splitKey = layout?.key;
   const feed = useMemo(
