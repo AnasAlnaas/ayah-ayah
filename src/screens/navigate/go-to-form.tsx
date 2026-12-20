@@ -114,7 +114,10 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   input: {
-    height: 52,
+    // Grows with the phone's font size instead of clipping the digits.
+    minHeight: 52,
+    paddingVertical: 4,
+    textAlignVertical: 'center',
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 14,

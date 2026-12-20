@@ -7,6 +7,7 @@ import {
   convertAyah,
   getSurah,
   globalAyahIndex,
+  hafsGlobalIndex,
   hafsToQalun,
   isSajda,
   juzOf,
@@ -26,12 +27,12 @@ describe('Qalun text', () => {
     setActiveRiwayah('qalun');
     expect(activeRiwayah()).toBe('qalun');
     expect(totalAyahs()).toBe(6214);
-    expect(qalunQuran.surahs).toHaveLength(114);
+    expect(qalunQuran().surahs).toHaveLength(114);
     expect(globalAyahIndex(114, getSurah(114).ayahs.length)).toBe(6213);
   });
 
   it('keeps the source files pinned', () => {
-    for (const [file, hash] of Object.entries(qalunQuran.source.sha256)) {
+    for (const [file, hash] of Object.entries(qalunQuran().source.sha256)) {
       const buf = readFileSync(path.join(__dirname, '../../data-src/kfgqpc', file));
       expect(createHash('sha256').update(buf).digest('hex')).toBe(hash);
     }
@@ -45,7 +46,7 @@ describe('Qalun text', () => {
     }[];
     const words = (t: string) => t.split(/[\s ]+/).filter(Boolean);
     for (const r of rows) {
-      const app = qalunQuran.surahs[r.sura_no - 1].ayahs[r.aya_no - 1];
+      const app = qalunQuran().surahs[r.sura_no - 1].ayahs[r.aya_no - 1];
       expect(words(app)).toEqual(words(r.aya_text).slice(0, -1));
     }
   });
@@ -75,7 +76,7 @@ describe('Hafs ↔ Qalun mapping', () => {
   });
 
   it('sends every Hafs ayah to a Qalun ayah that contains it, and back to itself', () => {
-    for (const s of qalunQuran.surahs) {
+    for (const s of qalunQuran().surahs) {
       const hafsCount = s.hafs![s.hafs!.length - 1][1];
       for (let h = 1; h <= hafsCount; h++) {
         const q = convertAyah(s.n, h, 'hafs', 'qalun');
@@ -87,7 +88,7 @@ describe('Hafs ↔ Qalun mapping', () => {
   });
 
   it('lands a Qalun ayah on itself or, where Qalun splits one Hafs ayah in two, on the first half', () => {
-    for (const s of qalunQuran.surahs) {
+    for (const s of qalunQuran().surahs) {
       s.ayahs.forEach((_, i) => {
         const back = convertAyah(s.n, convertAyah(s.n, i + 1, 'qalun', 'hafs'), 'hafs', 'qalun');
         expect(back === i + 1 || (back === i && qalunToHafs(s.n, i)[0] === qalunToHafs(s.n, i + 1)[0])).toBe(true);
@@ -104,5 +105,14 @@ describe('Hafs ↔ Qalun mapping', () => {
     const t = tafsirFor(tafsir, 1, 1);
     expect(t).toContain(tafsir.ayahs[0]);
     expect(t).toContain(tafsir.ayahs[1]);
+  });
+});
+
+describe('hafsGlobalIndex while reading Qalun', () => {
+  it('matches the Hafs numbering without needing the Hafs text', () => {
+    setActiveRiwayah('qalun');
+    expect(hafsGlobalIndex(1, 1)).toBe(0);
+    expect(hafsGlobalIndex(2, 1)).toBe(7);
+    expect(hafsGlobalIndex(114, 6)).toBe(6235);
   });
 });

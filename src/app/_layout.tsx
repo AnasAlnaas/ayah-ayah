@@ -9,11 +9,14 @@ import { type ComponentProps, useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { Welcome } from '@/components/welcome';
+import { loadFits } from '@/screens/reader/fit-cache';
 import { useReminderSync } from '@/reminder/use-reminder-sync';
 import { useAppStore } from '@/store/app-store';
 import { type Palette, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// Start reading saved ayah sizes now, while fonts and settings load.
+loadFits();
 
 export const unstable_settings = { anchor: 'index' };
 

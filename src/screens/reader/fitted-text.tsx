@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 
+import { activeRiwayah } from '@/data/quran';
 import { fonts, quranFont } from '@/theme';
 import { estimateTextHeight, type TextBox } from '@/utils/split-ayah';
 
 import { lineHeightRatio } from './card-layout';
+import { fitKey, getFit, setFit } from './fit-cache';
 
-/** Sizes already worked out, so scrolling back to an ayah shows it instantly. */
-const fittedSizes = new Map<string, number>();
-
-const STEP = 0.93;
+/** Small extra step down when a jump lands just over the box. */
+const STEP = 0.95;
 const HARD_FLOOR = 0.45;
 
 function firstGuess(text: string, box: TextBox, baseFont: number, minScale: number): number {
@@ -37,8 +37,9 @@ type Props = {
  * It renders hidden, measures itself, steps down until it fits, then shows.
  */
 export function FittedText({ text, cacheKey, box, baseFont, color, minScale = HARD_FLOOR }: Props) {
-  const key = `${cacheKey}|${box.width}x${box.height}|${baseFont}`;
-  const cached = fittedSizes.get(key);
+  const font = quranFont();
+  const key = fitKey(activeRiwayah(), font, `${Math.round(box.width)}x${Math.round(box.height)}@${baseFont}`, cacheKey);
+  const cached = getFit(key);
   const [size, setSize] = useState(() => cached ?? firstGuess(text, box, baseFont, minScale));
   const [ready, setReady] = useState(cached !== undefined);
   const floor = Math.round(baseFont * minScale);
@@ -54,9 +55,12 @@ export function FittedText({ text, cacheKey, box, baseFont, color, minScale = HA
     if (ready) return;
     const height = e.nativeEvent.layout.height;
     if (height > box.height + 1 && size > floor) {
-      setSize((s) => Math.max(floor, Math.floor(s * STEP)));
+      // Height grows with roughly the square of the size (more lines, each taller), so
+      // jump straight to the size that should fit instead of creeping down step by step.
+      const jump = Math.floor(size * Math.sqrt(box.height / height) * 0.98);
+      setSize((s) => Math.max(floor, Math.min(jump, Math.floor(s * STEP))));
     } else {
-      fittedSizes.set(key, size);
+      setFit(key, size);
       setReady(true);
     }
   };
@@ -69,7 +73,7 @@ export function FittedText({ text, cacheKey, box, baseFont, color, minScale = HA
         allowFontScaling={false}
         style={[
           styles.text,
-          { fontFamily: quranFont() },
+          { fontFamily: font },
           { color, fontSize: size, lineHeight: Math.round(size * ratio), opacity: ready ? 1 : 0 },
         ]}>
         {text}

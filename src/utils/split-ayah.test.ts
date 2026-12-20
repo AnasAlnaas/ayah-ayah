@@ -1,6 +1,8 @@
-import { getSurah, hafsQuran as quran } from '@/data/quran';
+import { getSurah, hafsQuran } from '@/data/quran';
 
 import { estimateTextHeight, partsNeeded, splitAyah, visualLength } from './split-ayah';
+
+const quran = hafsQuran();
 
 const ayah = (s: number, a: number) => getSurah(s).ayahs[a - 1];
 

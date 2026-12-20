@@ -1,6 +1,3 @@
-import hafsRaw from '@/assets/data/quran.json';
-import qalunRaw from '@/assets/data/quran-qalun.json';
-
 export type Riwayah = 'hafs' | 'qalun';
 
 export type Surah = {
@@ -45,10 +42,16 @@ function prepare(data: QuranData): Text {
   return { data, start, total: running, sajdas: new Set(data.sajdas.map(([s, a]) => s * 1000 + a)) };
 }
 
-const texts: Record<Riwayah, Text> = {
-  hafs: prepare(hafsRaw as unknown as QuranData),
-  qalun: prepare(qalunRaw as unknown as QuranData),
-};
+/**
+ * Each text (about 1.4 MB) is read the first time it is needed, so launching the app
+ * only pays for the riwayah being read. Metro evaluates a required module on demand.
+ */
+const loaded: Partial<Record<Riwayah, Text>> = {};
+function text(r: Riwayah): Text {
+  return (loaded[r] ??= prepare(
+    (r === 'qalun' ? require('@/assets/data/quran-qalun.json') : require('@/assets/data/quran.json')) as QuranData,
+  ));
+}
 
 let active: Riwayah = 'hafs';
 
@@ -64,12 +67,16 @@ export function activeRiwayah(): Riwayah {
   return active;
 }
 
-/** Hafs (Tanzil) data, for the source notice. */
-export const hafsQuran = texts.hafs.data;
-export const qalunQuran = texts.qalun.data;
+/** Hafs (Tanzil) data, for the source notice. Loads the text if it isn't yet. */
+export function hafsQuran(): QuranData {
+  return text('hafs').data;
+}
+export function qalunQuran(): QuranData {
+  return text('qalun').data;
+}
 
 export function quranText(): QuranData {
-  return texts[active].data;
+  return text(active).data;
 }
 
 export const SURAH_COUNT = 114;
@@ -77,22 +84,22 @@ export const JUZ_COUNT = 30;
 
 /** Ayahs in the active riwayah: 6236 (Hafs) or 6214 (Qalun). */
 export function totalAyahs(): number {
-  return texts[active].total;
+  return text(active).total;
 }
 
 export function getSurah(n: number): Surah {
-  return texts[active].data.surahs[n - 1];
+  return text(active).data.surahs[n - 1];
 }
 
 /** 0-based position of an ayah in the whole Qur'an (1:1 → 0). */
 export function globalAyahIndex(s: number, a: number): number {
-  return texts[active].start[s] + Math.max(a, 1) - 1;
+  return text(active).start[s] + Math.max(a, 1) - 1;
 }
 
 /** Juz (1–30) containing surah:ayah. Ayah 0 (the header card) counts as ayah 1. */
 export function juzOf(s: number, a: number): number {
   const key = s * 1000 + Math.max(a, 1);
-  const juz = texts[active].data.juz;
+  const juz = text(active).data.juz;
   let result = 1;
   for (let i = 0; i < juz.length; i++) {
     const [js, ja] = juz[i];
@@ -103,7 +110,7 @@ export function juzOf(s: number, a: number): number {
 }
 
 export function isSajda(s: number, a: number): boolean {
-  return texts[active].sajdas.has(s * 1000 + a);
+  return text(active).sajdas.has(s * 1000 + a);
 }
 
 export function clampPosition(s: number, a: number): { s: number; a: number } {
@@ -114,7 +121,7 @@ export function clampPosition(s: number, a: number): { s: number; a: number } {
 
 /** Hafs ayahs (same surah) that a Qalun ayah covers. */
 export function qalunToHafs(s: number, a: number): [number, number] {
-  const range = texts.qalun.data.surahs[s - 1]?.hafs?.[a - 1];
+  const range = text('qalun').data.surahs[s - 1]?.hafs?.[a - 1];
   return range ?? [a, a];
 }
 
@@ -123,7 +130,7 @@ export function qalunToHafs(s: number, a: number): [number, number] {
  * two, the one that starts with it wins, so converting back and forth is stable.
  */
 export function hafsToQalun(s: number, a: number): number {
-  const ranges = texts.qalun.data.surahs[s - 1]?.hafs ?? [];
+  const ranges = text('qalun').data.surahs[s - 1]?.hafs ?? [];
   const starts = ranges.findIndex(([first]) => first === a);
   if (starts >= 0) return starts + 1;
   const i = ranges.findIndex(([first, last]) => a >= first && a <= last);
@@ -143,5 +150,22 @@ export function hafsRange(s: number, a: number): [number, number] {
 
 /** Global index in the Hafs numbering, whatever the active riwayah (tafsir is keyed by it). */
 export function hafsGlobalIndex(s: number, a: number): number {
-  return texts.hafs.start[s] + Math.max(a, 1) - 1;
+  return hafsStarts()[s] + Math.max(a, 1) - 1;
+}
+
+let hafsStartCache: number[] | null = null;
+/** Where each surah starts in the Hafs numbering, without loading the Hafs text when reading Qalun. */
+function hafsStarts(): number[] {
+  if (loaded.hafs || active === 'hafs') return text('hafs').start;
+  if (!hafsStartCache) {
+    // Qalun maps every ayah to Hafs ayahs; each surah's last mapping ends on its last Hafs ayah.
+    const starts = [0];
+    let running = 0;
+    for (const s of text('qalun').data.surahs) {
+      starts[s.n] = running;
+      running += s.hafs![s.hafs!.length - 1][1];
+    }
+    hafsStartCache = starts;
+  }
+  return hafsStartCache;
 }

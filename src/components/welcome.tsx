@@ -35,7 +35,7 @@ export function Welcome() {
   if (onboarded) return null;
 
   // Read straight from each text so the preview follows the choice without a remount.
-  const preview = riwayah === 'qalun' ? qalunQuran.surahs[0].ayahs[0] : hafsQuran.surahs[0].ayahs[1];
+  const preview = riwayah === 'qalun' ? qalunQuran().surahs[0].ayahs[0] : hafsQuran().surahs[0].ayahs[1];
   const previewSize = Math.round(AYAH_FONT_SIZE * fontScale * 0.85);
   const size = SIZES.includes(fontScale) ? String(fontScale) : '1';
   const finish = () => set({ onboarded: true });

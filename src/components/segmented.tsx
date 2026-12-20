@@ -34,6 +34,9 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
               selected && { backgroundColor: palette.surface, borderColor: palette.gold },
             ]}>
             <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
               style={[
                 styles.label,
                 { color: selected ? palette.goldDeep : palette.chrome },

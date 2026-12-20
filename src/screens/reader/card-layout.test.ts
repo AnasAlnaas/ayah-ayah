@@ -21,7 +21,7 @@ describe('cardLayout', () => {
   });
 
   it('splits long ayahs into more cards when the phone enlarges text', () => {
-    const longest = hafsQuran.surahs[1].ayahs[281]; // 2:282
+    const longest = hafsQuran().surahs[1].ayahs[281]; // 2:282
     expect(makeSplitter(layoutAt(1.6, 1.25))(longest).length).toBeGreaterThan(makeSplitter(layoutAt(1.6))(longest).length);
   });
 
@@ -35,7 +35,7 @@ describe('cardLayout', () => {
     const split = makeSplitter(layout);
     const size = minFontSize(layout.baseFont);
     const ratio = lineHeightRatio(size, layout.baseFont);
-    for (const surah of [...hafsQuran.surahs, ...qalunQuran.surahs]) {
+    for (const surah of [...hafsQuran().surahs, ...qalunQuran().surahs]) {
       for (const ayah of surah.ayahs) {
         for (const part of split(ayah)) {
           expect(estimateTextHeight(part, size, ratio, layout.textBox.width)).toBeLessThanOrEqual(layout.textBox.height);
