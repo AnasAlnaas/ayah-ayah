@@ -27,7 +27,9 @@ export type Palette = {
 
 // Light values come from the prototype. muted and goldDeep are a shade darker
 // than the prototype so small text passes WCAG AA contrast on parchment.
-export const palettes: Record<'light' | 'dark', Palette> = {
+export type PaletteName = 'light' | 'dark' | 'warm' | 'black' | 'green' | 'navy';
+
+export const palettes: Record<PaletteName, Palette> = {
   light: {
     bg: '#f6f0e4',
     surface: '#fbf7ef',
@@ -52,7 +54,68 @@ export const palettes: Record<'light' | 'dark', Palette> = {
     highlight: '#2a241b',
     scheme: 'dark',
   },
+  // Amber on dark brown: softer than white text, for reading in bed.
+  warm: {
+    bg: '#1a130c',
+    surface: '#241a10',
+    line: '#352616',
+    ink: '#e8c89a',
+    chrome: '#c49a63',
+    gold: '#b8864a',
+    goldDeep: '#d4a868',
+    muted: '#a3845c',
+    highlight: '#2e2114',
+    scheme: 'dark',
+  },
+  // True black: OLED screens switch those pixels off.
+  black: {
+    bg: '#000000',
+    surface: '#0e0d0b',
+    line: '#211e18',
+    ink: '#e6dccb',
+    chrome: '#bfae8c',
+    gold: '#c9a46a',
+    goldDeep: '#d9b77d',
+    muted: '#968670',
+    highlight: '#1a1712',
+    scheme: 'dark',
+  },
+  green: {
+    bg: '#eef3ea',
+    surface: '#f7faf4',
+    line: '#d3dfcb',
+    ink: '#1f2a1c',
+    chrome: '#3f5636',
+    gold: '#7c9a5e',
+    goldDeep: '#476532',
+    muted: '#566a4c',
+    highlight: '#e1ebd9',
+    scheme: 'light',
+  },
+  navy: {
+    bg: '#0f1622',
+    surface: '#162030',
+    line: '#223047',
+    ink: '#e3e8f0',
+    chrome: '#a9b8cf',
+    gold: '#c9a46a',
+    goldDeep: '#d9b77d',
+    muted: '#8d9cb4',
+    highlight: '#1c2a3e',
+    scheme: 'dark',
+  },
 };
+
+/** Theme choices in the settings, in display order. */
+export const THEME_CHOICES: { value: 'system' | PaletteName; label: string }[] = [
+  { value: 'system', label: 'تلقائي' },
+  { value: 'light', label: 'فاتح' },
+  { value: 'dark', label: 'داكن' },
+  { value: 'warm', label: 'ليلي دافئ' },
+  { value: 'black', label: 'أسود' },
+  { value: 'green', label: 'أخضر' },
+  { value: 'navy', label: 'كحلي' },
+];
 
 export const fonts = {
   quran: 'AmiriQuran_400Regular',
@@ -75,8 +138,8 @@ export const MAX_COLUMN_WIDTH = 560;
 export function useTheme(): Palette {
   const system = useColorScheme();
   const setting = useAppStore((s) => s.theme);
-  const scheme = setting === 'system' ? (system === 'dark' ? 'dark' : 'light') : setting;
-  return palettes[scheme];
+  const name = setting === 'system' ? (system === 'dark' ? 'dark' : 'light') : setting;
+  return palettes[name] ?? palettes.light;
 }
 
 /** Font for the mushaf text: Amiri Quran for Hafs, the King Fahd Complex's Qaloon font for Qalun. */

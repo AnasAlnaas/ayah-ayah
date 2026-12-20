@@ -9,7 +9,8 @@ import type { Position } from '@/feed/build-feed';
 import type { Numerals } from '@/utils/arabic';
 import { dayNumber, type DayLog, pruneLog } from '@/utils/streak';
 
-export type ThemeSetting = 'system' | 'light' | 'dark';
+export type ThemeSetting = 'system' | 'light' | 'dark' | 'warm' | 'black' | 'green' | 'navy';
+const THEMES: ThemeSetting[] = ['system', 'light', 'dark', 'warm', 'black', 'green', 'navy'];
 
 export type Bookmark = { s: number; a: number; at: number };
 
@@ -167,6 +168,7 @@ export const useAppStore = create<AppState>()(
         state.riwayah = state.riwayah === 'hafs' ? 'hafs' : 'qalun';
         setActiveRiwayah(state.riwayah);
         state.position = clampPosition(state.position?.s ?? 1, state.position?.a ?? 0);
+        if (!THEMES.includes(state.theme)) state.theme = 'system';
         state.reminder = { ...DEFAULT_REMINDER, ...state.reminder };
         state.bookmarks = Array.isArray(state.bookmarks) ? state.bookmarks : [];
         return state;

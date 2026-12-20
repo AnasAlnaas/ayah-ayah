@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '@/components/screen-header';
 import { Segmented } from '@/components/segmented';
+import { ThemePicker } from '@/components/theme-picker';
 import { activeRiwayah, getSurah, type Riwayah } from '@/data/quran';
 import { requestReminderPermission } from '@/reminder/schedule';
 import { formatTime, stepTime } from '@/reminder/times';
@@ -179,16 +180,7 @@ export function Settings() {
 
         <Section title="المظهر">
           <View style={styles.padded}>
-            <Segmented
-              accessibilityLabel="المظهر"
-              value={theme}
-              onChange={(v) => set({ theme: v })}
-              options={[
-                { value: 'system', label: 'تلقائي' },
-                { value: 'light', label: 'فاتح' },
-                { value: 'dark', label: 'داكن' },
-              ]}
-            />
+            <ThemePicker value={theme} onChange={(v) => set({ theme: v })} />
           </View>
         </Section>
 
