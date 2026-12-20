@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ArrowForwardIcon, BookmarkIcon, CompassIcon, GearIcon, LayersIcon, ListIcon } from '@/components/icons';
+import { ArrowForwardIcon, BookmarkIcon, CompassIcon, GearIcon, LayersIcon, ListIcon, SearchIcon } from '@/components/icons';
 import { getSurah, globalAyahIndex, juzOf, totalAyahs } from '@/data/quran';
 import { useAppStore } from '@/store/app-store';
 import { fonts, type Palette, useTheme, quranFont } from '@/theme';
@@ -14,7 +14,7 @@ import { ALIGN_START, physicalLeft, ROW } from '@/utils/rtl';
 
 import { DailyCard } from './daily-card';
 
-type Tab = 'surahs' | 'juz' | 'bookmarks' | 'goto';
+type Tab = 'surahs' | 'juz' | 'search' | 'bookmarks' | 'goto';
 
 function openIndex(tab: Tab) {
   router.push({ pathname: '/navigate', params: { tab, from: 'home' } });
@@ -122,6 +122,18 @@ export function Home() {
             <View style={[styles.fill, { backgroundColor: palette.gold, width: `${Math.max(percent, 1)}%` }]} />
           </View>
         </View>
+
+        <Pressable
+          onPress={() => openIndex('search')}
+          accessibilityRole="search"
+          accessibilityLabel="البحث في المصحف"
+          style={({ pressed }) => [
+            styles.searchBar,
+            { backgroundColor: pressed ? palette.highlight : palette.surface, borderColor: palette.line },
+          ]}>
+          <SearchIcon size={20} color={palette.gold} />
+          <Text style={[styles.searchText, { color: palette.muted }]}>ابحث في المصحف</Text>
+        </Pressable>
 
         <View style={styles.grid}>
           <Shortcut palette={palette} icon={<ListIcon color={palette.gold} />} label="السور" onPress={() => openIndex('surahs')} />
@@ -246,6 +258,21 @@ const styles = StyleSheet.create({
   fill: {
     height: '100%',
     borderRadius: 2,
+  },
+  searchBar: {
+    flexDirection: ROW,
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 50,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  searchText: {
+    fontFamily: fonts.ui,
+    fontSize: 15,
+    writingDirection: 'rtl',
   },
   grid: {
     flexDirection: ROW,

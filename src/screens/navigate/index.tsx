@@ -15,10 +15,11 @@ import { ROW } from '@/utils/rtl';
 import { BookmarkList } from './bookmark-list';
 import { GoToForm } from './go-to-form';
 import { JuzList } from './juz-list';
+import { SearchPanel } from './search-panel';
 import { SurahList } from './surah-list';
 
-type Tab = 'surahs' | 'juz' | 'bookmarks' | 'goto';
-const TABS: Tab[] = ['surahs', 'juz', 'bookmarks', 'goto'];
+type Tab = 'surahs' | 'juz' | 'search' | 'bookmarks' | 'goto';
+const TABS: Tab[] = ['surahs', 'juz', 'search', 'bookmarks', 'goto'];
 
 export function NavigateSheet() {
   const palette = useTheme();
@@ -72,6 +73,7 @@ export function NavigateSheet() {
           options={[
             { value: 'surahs', label: 'السور' },
             { value: 'juz', label: 'الأجزاء' },
+            { value: 'search', label: 'بحث' },
             { value: 'bookmarks', label: 'المحفوظات' },
             { value: 'goto', label: 'انتقال' },
           ]}
@@ -81,6 +83,7 @@ export function NavigateSheet() {
       <View style={styles.body}>
         {tab === 'surahs' && <SurahList current={position.s} numerals={numerals} onSelect={go} />}
         {tab === 'juz' && <JuzList position={position} numerals={numerals} onSelect={go} />}
+        {tab === 'search' && <SearchPanel numerals={numerals} onSelect={go} />}
         {tab === 'bookmarks' && <BookmarkList numerals={numerals} onSelect={go} />}
         {tab === 'goto' && <GoToForm position={position} numerals={numerals} onGo={go} />}
       </View>

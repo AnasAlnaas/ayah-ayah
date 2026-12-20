@@ -113,3 +113,12 @@ export function ArrowForwardIcon({ size = 22, color }: IconProps) {
     </Svg>
   );
 }
+
+export function SearchIcon({ size = 22, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx={10.5} cy={10.5} r={6.5} stroke={color} strokeWidth={1.6} />
+      <Path d="m15.5 15.5 4.5 4.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+    </Svg>
+  );
+}
