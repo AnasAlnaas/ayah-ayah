@@ -95,6 +95,7 @@ export default function RootLayout() {
         <Stack.Screen name="read" />
         <Stack.Screen name="navigate" options={sheetOptions} />
         <Stack.Screen name="tafsir" options={sheetOptions} />
+        <Stack.Screen name="khatma" options={sheetOptions} />
         <Stack.Screen name="settings" />
         <Stack.Screen name="about" />
       </Stack>

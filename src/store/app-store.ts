@@ -4,7 +4,8 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_REMINDER, type ReminderSetting } from '@/reminder/times';
-import { clampPosition, convertAyah, type Riwayah, setActiveRiwayah } from '@/data/quran';
+import type { Khatma } from '@/khatma/plan';
+import { clampPosition, convertAyah, globalAyahIndex, totalAyahs, type Riwayah, setActiveRiwayah } from '@/data/quran';
 import type { Position } from '@/feed/build-feed';
 import type { Numerals } from '@/utils/arabic';
 import { dayNumber, type DayLog, pruneLog } from '@/utils/streak';
@@ -34,6 +35,8 @@ type Persisted = {
   dailyGoal: number;
   /** Daily reminder notification; off until the reader turns it on */
   reminder: ReminderSetting;
+  /** The current plan to finish the Qur'an, if any */
+  khatma: Khatma | null;
   /** Ayahs read per local day number */
   readLog: DayLog;
   /** Today's day number and the global ayah indices already counted today */
@@ -57,6 +60,9 @@ type Actions = {
   removeBookmark: (s: number, a: number) => void;
   /** Counts an ayah as read today (once per day). Returns true when this read completes the goal. */
   recordRead: (globalIndex: number) => boolean;
+  /** Starts a plan of `days` days, from al-Fatiha or from where the reader is. */
+  startKhatma: (days: number, fromStart: boolean) => void;
+  endKhatma: () => void;
   /** Switches the text and moves the position and bookmarks to the new numbering. */
   setRiwayah: (riwayah: Riwayah) => void;
 };
@@ -76,6 +82,7 @@ export const DEFAULTS: Persisted = {
   bookmarks: [],
   dailyGoal: 20,
   reminder: DEFAULT_REMINDER,
+  khatma: null,
   readLog: {},
   readToday: { day: 0, ayahs: [] },
 };
@@ -116,6 +123,13 @@ export const useAppStore = create<AppState>()(
         });
         return count === dailyGoal;
       },
+      startKhatma: (days, fromStart) => {
+        const { position } = get();
+        const startShare = fromStart ? 0 : globalAyahIndex(position.s, position.a) / totalAyahs();
+        set({ khatma: { day0: dayNumber(), days, startShare } });
+        if (fromStart) get().jumpTo({ s: 1, a: 0 });
+      },
+      endKhatma: () => set({ khatma: null }),
       setRiwayah: (riwayah) => {
         const { riwayah: from, position, bookmarks, readToday } = get();
         if (riwayah === from) return;
@@ -142,7 +156,7 @@ export const useAppStore = create<AppState>()(
       name: 'ayah-ayah',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ fontScale, theme, numerals, keepAwake, haptics, riwayah, position, onboarded, hintSeen, bookmarks, dailyGoal, reminder, readLog, readToday }) => ({
+      partialize: ({ fontScale, theme, numerals, keepAwake, haptics, riwayah, position, onboarded, hintSeen, bookmarks, dailyGoal, reminder, khatma, readLog, readToday }) => ({
         fontScale,
         theme,
         numerals,
@@ -155,6 +169,7 @@ export const useAppStore = create<AppState>()(
         bookmarks,
         dailyGoal,
         reminder,
+        khatma,
         readLog,
         readToday,
       }),

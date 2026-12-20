@@ -96,6 +96,15 @@ export function globalAyahIndex(s: number, a: number): number {
   return text(active).start[s] + Math.max(a, 1) - 1;
 }
 
+/** The surah and ayah at a 0-based position in the whole Qur'an (inverse of globalAyahIndex). */
+export function ayahAt(index: number): { s: number; a: number } {
+  const t = text(active);
+  const i = Math.min(Math.max(Math.floor(index), 0), t.total - 1);
+  let s = 1;
+  while (s < SURAH_COUNT && t.start[s + 1] <= i) s++;
+  return { s, a: i - t.start[s] + 1 };
+}
+
 /** Juz (1–30) containing surah:ayah. Ayah 0 (the header card) counts as ayah 1. */
 export function juzOf(s: number, a: number): number {
   const key = s * 1000 + Math.max(a, 1);

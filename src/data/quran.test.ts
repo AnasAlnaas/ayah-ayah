@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { getSurah, globalAyahIndex, isSajda, juzOf, hafsQuran, SURAH_COUNT, totalAyahs } from './quran';
+import { ayahAt, getSurah, globalAyahIndex, isSajda, juzOf, hafsQuran, SURAH_COUNT, totalAyahs } from './quran';
 
 const quran = hafsQuran();
 
@@ -78,5 +78,13 @@ describe('bundled Qur\'an data', () => {
   it('carries the Tanzil copyright notice', () => {
     expect(quran.source.notice).toContain('PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK');
     expect(quran.source.notice).toContain('tanzil.net');
+  });
+});
+
+describe('ayahAt', () => {
+  it('turns a position in the whole Qur’an back into surah and ayah', () => {
+    expect(ayahAt(0)).toEqual({ s: 1, a: 1 });
+    expect(ayahAt(globalAyahIndex(2, 255))).toEqual({ s: 2, a: 255 });
+    expect(ayahAt(totalAyahs() - 1)).toEqual({ s: 114, a: 6 });
   });
 });

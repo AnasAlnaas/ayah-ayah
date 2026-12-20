@@ -13,6 +13,7 @@ import { ayahOfTheDay } from '@/utils/ayah-of-the-day';
 import { ALIGN_START, physicalLeft, ROW } from '@/utils/rtl';
 
 import { DailyCard } from './daily-card';
+import { KhatmaCard } from './khatma-card';
 
 type Tab = 'surahs' | 'juz' | 'search' | 'bookmarks' | 'goto';
 
@@ -110,6 +111,8 @@ export function Home() {
         </Animated.View>
 
         <DailyCard />
+
+        <KhatmaCard />
 
         <View style={styles.progress} accessible accessibilityLabel={`موضعك ${percent}٪ من المصحف، الجزء ${juz}`}>
           <View style={styles.progressText}>
